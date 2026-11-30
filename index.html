@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文字計算機與明細統計</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary: #4a90e2;
+            --primary-hover: #357abd;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --text: #333333;
+            --border: #e0e0e0;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 25px;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #2c3e50;
+            font-size: 1.5rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .section {
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .quick-item-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        input[type="text"], input[type="number"], textarea {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+        }
+
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag-btn {
+            background: #edf2f7;
+            border: 1px solid #cbd5e0;
+            border-radius: 20px;
+            padding: 6px 14px;
+            cursor: pointer;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .tag-btn:hover {
+            background: #e2e8f0;
+            border-color: #a0aec0;
+        }
+
+        textarea {
+            width: 100%;
+            height: 180px;
+            resize: vertical;
+            font-family: monospace;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 15px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .total-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed var(--border);
+        }
+
+        .total-amount {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #d9534f;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>文字計算機與明細統計</h1>
+
+    <div class="section">
+        <label for="headerTitle">標題或姓名</label>
+        <input type="text" id="headerTitle" placeholder="例如: 小明 / 午餐結帳" style="width: 100%;">
+    </div>
+
+    <div class="section">
+        <label>常用項目管理</label>
+        <div class="quick-item-input">
+            <input type="text" id="customName" placeholder="品名" style="flex: 2;">
+            <input type="number" id="customPrice" placeholder="單價" style="flex: 1;">
+            <button class="btn" onclick="addCustomItem()">新增常用項目</button>
+        </div>
+        <div class="quick-tags" id="quickTagsContainer"></div>
+    </div>
+
+    <div class="section">
+        <label for="inputText">計算輸入區</label>
+        <textarea id="inputText" placeholder="零食 25 * 1&#10;飲料 35 * 2" oninput="calculate()"></textarea>
+    </div>
+
+    <div class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <label style="margin: 0;">計算明細結果</label>
+            <button class="btn btn-success" onclick="copyResult()">複製明細</button>
+        </div>
+        <div class="result-box" id="resultDisplay">尚未輸入資料...</div>
+        
+        <div class="total-bar">
+            <span>總計：</span>
+            <span class="total-amount" id="totalDisplay">$ 0</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    let defaultQuickItems = [
+        { name: '零食', price: 25 },
+        { name: '飲料', price: 35 }
+    ];
+
+    let quickItems = JSON.parse(localStorage.getItem('quick_calc_items')) || defaultQuickItems;
+
+    function renderQuickTags() {
+        const container = document.getElementById('quickTagsContainer');
+        container.innerHTML = '';
+        
+        quickItems.forEach((item, index) => {
+            const tag = document.createElement('div');
+            tag.className = 'tag-btn';
+            tag.innerHTML = `
+                <span onclick="appendQuickItem('${item.name}', ${item.price})">${item.name} $${item.price}</span>
+                <button class="btn btn-danger" onclick="deleteQuickItem(${index})">✕</button>
+            `;
+            container.appendChild(tag);
+        });
+        
+        localStorage.setItem('quick_calc_items', JSON.stringify(quickItems));
+    }
+
+    function addCustomItem() {
+        const nameInput = document.getElementById('customName');
+        const priceInput = document.getElementById('customPrice');
+        const name = nameInput.value.trim();
+        const price = parseFloat(priceInput.value);
+
+        if (!name || isNaN(price)) {
+            alert('請輸入正確的品名與單價！');
+            return;
+        }
+
+        quickItems.push({ name, price });
+        renderQuickTags();
+
+        nameInput.value = '';
+        priceInput.value = '';
+    }
+
+    function deleteQuickItem(index) {
+        quickItems.splice(index, 1);
+        renderQuickTags();
+    }
+
+    function appendQuickItem(name, price) {
+        const textarea = document.getElementById('inputText');
+        const lines = textarea.value.split('\n');
+        
+        const regex = new RegExp(`^(${escapeRegExp(name)})\\s+(${price})\\s*\\*\\s*(\\d+)`);
+        let found = false;
+
+        for (let i = 0; i < lines.length; i++) {
+            const match = lines[i].match(regex);
+            if (match) {
+                const currentQty = parseInt(match[3], 10);
+                const newQty = currentQty + 1;
+                lines[i] = `${name} ${price} * ${newQty}`;
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            const newLine = `${name} ${price} * 1`;
+            if (textarea.value.trim() === '') {
+                textarea.value = newLine;
+            } else {
+                textarea.value = textarea.value.replace(/\n+$/, '') + '\n' + newLine;
+            }
+        } else {
+            textarea.value = lines.join('\n');
+        }
+
+        calculate();
+    }
+
+    function escapeRegExp(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function calculate() {
+        const
